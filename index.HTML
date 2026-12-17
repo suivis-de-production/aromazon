@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Suivi de production — Aromazon</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 24px; }
+    .container { max-width: 1100px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .subtitle { margin: 4px 0 0; color: #475569; font-size: 0.9rem; }
+    button { background: #0f172a; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 500; }
+    button:hover { opacity: 0.9; }
+    button.pause { background: #d97706; }
+    button.close { background: #059669; }
+    .error { background: #fee2e2; color: #991b1b; padding: 12px; border-radius: 8px; margin-bottom: 20px; display: none; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-bottom: 32px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+    .card h3 { margin: 0 0 10px; }
+    .card p { margin: 4px 0; font-size: 0.95rem; color: #334155; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; border: 1px solid #e2e8f0; margin-bottom: 32px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #e2e8f0; font-size: 0.9rem; }
+    th { background: #f1f5f9; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Suivi de production — Aromazon</h1>
+        <p class="subtitle" id="info-horaire">Chargement des horaires...</p>
+      </div>
+      <button onclick="chargerDonnees()">Actualiser</button>
+    </header>
+
+    <div id="error-box" class="error"></div>
+
+    <h2>Machines en direct</h2>
+    <div id="machines-grid" class="grid"><p>Chargement...</p></div>
+
+    <h2>Opérateurs</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Opérateur</th>
+          <th>Statut</th>
+          <th>Machine affectée</th>
+        </tr>
+      </thead>
+      <tbody id="operateurs-body"></tbody>
+    </table>
+
+    <h2>Événements récents</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Machine</th>
+          <th>Type / Statut</th>
+          <th>Détail</th>
+        </tr>
+      </thead>
+      <tbody id="evenements-body"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://hoegitifqaaofsblbikw.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_k1_a_-qOyRqsIYIJLEqSFw_73M5TvWX';
+
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    function getMinutesOuvertureJour(date = new Date()) {
+      const day = date.getDay();
+      if (day >= 1 && day <= 4) return 480; // Lun-Jeu : 8h30-12h30 & 13h30-17h30
+      if (day === 5) return 180;            // Ven : 8h30-11h30 continu
+      return 0;
+    }
+
+    function estDansPlageHoraire(date = new Date()) {
+      const day = date.getDay();
+      const m = date.getHours() * 60 + date.getMinutes();
+      if (day >= 1 && day <= 4) return (m >= 510 && m < 750) || (m >= 810 && m < 1050);
+      if (day === 5) return m >= 510 && m < 690;
+      return false;
+    }
+
+    function afficherErreur(msg) {
+      const box = document.getElementById('error-box');
+      if (!msg) {
+        box.style.display = 'none';
+        box.textContent = '';
+      } else {
+        box.style.display = 'block';
+        box.textContent = msg;
+      }
+    }
+
+    function majInfoHoraire() {
+      const active = estDansPlageHoraire() ? 'Active' : 'Hors plage';
+      const ouverture = getMinutesOuvertureJour();
+      document.getElementById('info-horaire').textContent =
+        `Plage horaire actuelle : ${active} · Ouverture théorique du jour : ${ouverture} min`;
+    }
+
+    async function chargerDonnees() {
+      afficherErreur('');
+      majInfoHoraire();
+
+      try {
+        const [mRes, oRes, eRes] = await Promise.all([
+          db.from('machines').select('*').order('id', { ascending: true }),
+          db.from('operateurs').select('*').order('id', { ascending: true }),
+          db.from('evenements_production').select('*').order('created_at', { ascending: false }).limit(20)
+        ]);
+
+        if (mRes.error) throw mRes.error;
+        if (oRes.error) throw oRes.error;
+        if (eRes.error) throw eRes.error;
+
+        const mGrid = document.getElementById('machines-grid');
+        mGrid.innerHTML = (mRes.data || []).length
+          ? mRes.data.map(m => `
+              <div class="card">
+                <h3>${m.nom || 'Machine ' + m.id}</h3>
+                <p>Statut : <strong>${m.statut || '—'}</strong></p>
+                <div class="actions">
+                  <button onclick="changerStatut(${m.id}, 'En marche')">Démarrer</button>
+                  <button class="pause" onclick="changerStatut(${m.id}, 'Pause 10 min')">Pause 10 min</button>
+                  <button class="close" onclick="changerStatut(${m.id}, 'Arrêtée')">Arrêter</button>
+                </div>
+              </div>
+            `).join('')
+          : '<p>Aucune machine enregistrée.</p>';
+
+        const oBody = document.getElementById('operateurs-body');
+        oBody.innerHTML = (oRes.data || []).length
+          ? oRes.data.map(o => `
+              <tr>
+                <td>${o.nom || 'Opérateur ' + o.id}</td>
+                <td>${o.statut || 'Disponible'}</td>
+                <td>${o.machine_id || '—'}</td>
+              </tr>
+            `).join('')
+          : '<tr><td colspan="3">Aucun opérateur.</td></tr>';
+
+        const eBody = document.getElementById('evenements-body');
+        eBody.innerHTML = (eRes.data || []).length
+          ? eRes.data.map(e => `
+              <tr>
+                <td>${e.created_at ? new Date(e.created_at).toLocaleString('fr-FR') : '—'}</td>
+                <td>${e.machine_id || '—'}</td>
+                <td>${e.type_evenement || e.statut || '—'}</td>
+                <td>${e.commentaire || '—'}</td>
+              </tr>
+            `).join('')
+          : '<tr><td colspan="4">Aucun événement.</td></tr>';
+      } catch (err) {
+        afficherErreur('Erreur Supabase : ' + (err.message || err));
+      }
+    }
+
+    async function changerStatut(machineId, statut) {
+      const { error } = await db.from('machines').update({ statut }).eq('id', machineId);
+      if (error) afficherErreur(error.message);
+      else chargerDonnees();
+    }
+
+    db.channel('suivi-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'machines' }, chargerDonnees)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'operateurs' }, chargerDonnees)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'evenements_production' }, chargerDonnees)
+      .subscribe();
+
+    chargerDonnees();
+  </script>
+</body>
+</html>
