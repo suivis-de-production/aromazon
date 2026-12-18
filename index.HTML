@@ -61,8 +61,13 @@
     .header-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
     .header-bar img { height: 38px; cursor: pointer; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
-    .tile { text-align: center; padding: 22px 16px; border: 1px solid var(--border); border-radius: 12px; background: #fff; cursor: pointer; }
-    .tile:hover { border-color: var(--primary); }
+    .tile {
+      text-align: center; padding: 22px 16px; border: 2px solid var(--border);
+      border-radius: 14px; background: #fff; cursor: pointer; transition: border-color 0.15s, transform 0.15s;
+    }
+    .tile.libre { border-color: #16a34a; background: #f0fdf4; }
+    .tile.libre:hover { border-color: #15803d; }
+    .tile.occupe { border-color: #94a3b8; background: #f1f5f9; opacity: 0.78; cursor: not-allowed; }
 
     /* Cartes capsules Vue d'ensemble live */
     .live-card {
@@ -320,7 +325,10 @@
         <div id="admin-tab-live" class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
             <h2 style="margin:0;">Vue atelier en direct</h2>
-            <span class="badge badge-on">Live</span>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <span id="live-sync-status" class="badge badge-on">Sync auto (3s)</span>
+              <button type="button" class="outline" style="padding:5px 10px;font-size:0.85rem;" onclick="chargerDonnees()">Actualiser</button>
+            </div>
           </div>
           <div id="admin-live-grid" class="grid"></div>
         </div>
@@ -429,6 +437,7 @@
     let pinBuffer = '', pinPremiereSaisie = null, adminPinBuffer = '', adminConnecte = false;
     let numpadBuffer = '', motifPauseSelectionne = null;
     let cycleSecondes = 0, cycleInterval = null, cycleEnCours = false;
+    let chargementEnCours = false;
 
     function escapeHtml(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
     function normaliserMO(v) { const b = String(v||'').trim().toUpperCase().replace(/^MO\//,''); return b ? 'MO/'+b : ''; }
@@ -443,6 +452,9 @@
     function formatHeure(iso) {
       if (!iso) return '';
       return new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    }
+    function estMachineLibre(m) {
+      return !m.statut || m.statut === 'Libre';
     }
 
     function majInfoHoraire() {
@@ -529,26 +541,32 @@
     }
 
     async function chargerDonnees() {
-      majInfoHoraire();
-      const [oR, mR, ofR, cR, bR, pR, eR] = await Promise.all([
-        db.from('operateurs').select('*').order('id'),
-        db.from('machines').select('*').order('id'),
-        db.from('ordres_fabrication').select('*').order('created_at', { ascending:false }),
-        db.from('catalogue_conditionnements').select('*').order('libelle'),
-        db.from('catalogue_bouteilles').select('*').order('libelle'),
-        db.from('catalogue_motifs_pause').select('*').order('id'),
-        db.from('catalogue_etiquettes').select('*').order('created_at', { ascending:false })
-      ]);
-      if (oR.error||mR.error||ofR.error) return afficherErreur('Erreur chargement Supabase.');
-      operateurs = oR.data||[]; machines = mR.data||[]; ofs = ofR.data||[];
-      conds = cR.data||[]; bouteilles = bR.data||[]; motifsPause = pR.data||[]; etiquettes = eR.data||[];
+      if (chargementEnCours) return;
+      chargementEnCours = true;
+      try {
+        majInfoHoraire();
+        const [oR, mR, ofR, cR, bR, pR, eR] = await Promise.all([
+          db.from('operateurs').select('*').order('id'),
+          db.from('machines').select('*').order('id'),
+          db.from('ordres_fabrication').select('*').order('created_at', { ascending:false }),
+          db.from('catalogue_conditionnements').select('*').order('libelle'),
+          db.from('catalogue_bouteilles').select('*').order('libelle'),
+          db.from('catalogue_motifs_pause').select('*').order('id'),
+          db.from('catalogue_etiquettes').select('*').order('created_at', { ascending:false })
+        ]);
+        if (oR.error||mR.error||ofR.error) return afficherErreur('Erreur chargement Supabase.');
+        operateurs = oR.data||[]; machines = mR.data||[]; ofs = ofR.data||[];
+        conds = cR.data||[]; bouteilles = bR.data||[]; motifsPause = pR.data||[]; etiquettes = eR.data||[];
 
-      renderAtelierOperateurs();
-      renderAtelierMachines();
-      renderListeOF();
-      renderSelectsCatalogues();
-      renderAdminLive();
-      renderAdmin();
+        renderAtelierOperateurs();
+        renderAtelierMachines();
+        renderListeOF();
+        renderSelectsCatalogues();
+        renderAdminLive();
+        renderAdmin();
+      } finally {
+        chargementEnCours = false;
+      }
     }
 
     function renderAdminLive() {
@@ -600,7 +618,7 @@
 
     function renderAtelierOperateurs() {
       document.getElementById('atelier-op-grid').innerHTML = operateurs.map(o => `
-        <div class="tile" onclick="choisirOperateur('${escapeHtml(o.id)}')">
+        <div class="tile libre" onclick="choisirOperateur('${escapeHtml(o.id)}')">
           <div style="font-size:1.15rem;font-weight:700;">${escapeHtml(o.nom)}</div>
           <div style="color:var(--muted);font-size:0.85rem;margin-top:4px;">${o.pin?'PIN':'1ʳᵉ connexion'}</div>
         </div>
@@ -632,6 +650,7 @@
       opConnecte = opSelectionne;
       document.getElementById('op-nom').textContent = opConnecte.nom;
       cacherSousVuesAtelier(); document.getElementById('atelier-machines').classList.remove('hidden');
+      await chargerDonnees();
     }
     async function deconnecterOperateur() {
       arreterTimer();
@@ -643,22 +662,38 @@
     }
 
     function renderAtelierMachines() {
-      document.getElementById('atelier-machines-grid').innerHTML = machines.map(m => `
-        <div class="tile" onclick="choisirMachine('${escapeHtml(m.id)}')">
-          <div style="font-size:1.2rem;font-weight:700;">${escapeHtml(m.nom)}</div>
-        </div>
-      `).join('');
+      const grid = document.getElementById('atelier-machines-grid');
+      if (!grid) return;
+      grid.innerHTML = machines.map(m => {
+        const libre = estMachineLibre(m);
+        const eq = formatEquipe(m.equipe_active);
+        return `
+          <div class="tile ${libre ? 'libre' : 'occupe'}" onclick="${libre ? `choisirMachine('${escapeHtml(m.id)}')` : `afficherErreur('Machine ${escapeHtml(m.nom)} occupée (${escapeHtml(m.statut)}).')`}">
+            <div style="font-size:1.2rem;font-weight:700;">${escapeHtml(m.nom)}</div>
+            <div style="margin-top:8px;">
+              <span class="badge ${libre ? 'badge-on' : 'badge-pause'}">${libre ? 'Disponible' : 'Occupé'}</span>
+            </div>
+            ${!libre ? `<div style="color:var(--muted);font-size:0.82rem;margin-top:6px;">${escapeHtml(m.statut)}${eq !== '—' ? ' · ' + escapeHtml(eq) : ''}</div>` : ''}
+          </div>
+        `;
+      }).join('');
     }
 
     async function choisirMachine(id) {
-      machineSelectionnee = machines.find(m => String(m.id)===String(id));
+      const cible = machines.find(m => String(m.id)===String(id));
+      if (!cible) return;
+      if (!estMachineLibre(cible)) {
+        return afficherErreur(`La machine ${cible.nom} est actuellement occupée (${cible.statut}).`);
+      }
+      machineSelectionnee = cible;
       equipeIds = [String(opConnecte.id)];
-      await db.from('machines').update({
+      const { error } = await db.from('machines').update({
         statut: 'En attente de démarrage',
         equipe_active: equipeIds,
         motif_pause_actif: null,
         heure_debut: null
       }).eq('id', machineSelectionnee.id);
+      if (error) return afficherErreur(error.message);
 
       document.getElementById('of-machine-nom').textContent = machineSelectionnee.nom;
       document.getElementById('of-op-nom').textContent = opConnecte.nom;
@@ -700,7 +735,7 @@
       if (existant) return ouvrirFicheOF(existant.id);
 
       const { data, error } = await db.from('ordres_fabrication').insert([{
-        numero, reference: numero, machine_id: machineSelectionnee.id, cree_par_admin: false, equipe: [opConnecte.id]
+        numero, reference: numero, produit: '', machine_id: machineSelectionnee.id, cree_par_admin: false, equipe: [opConnecte.id]
       }]).select().single();
       if (error) return afficherErreur('Création OF impossible : ' + error.message);
       await chargerDonnees();
@@ -955,7 +990,7 @@
     async function ajouterOFAdmin() {
       const numero = normaliserMO(document.getElementById('adm-of-num').value);
       const so = normaliserSO(document.getElementById('adm-of-so').value);
-      const produit = document.getElementById('adm-of-produit').value.trim();
+      const produit = document.getElementById('adm-of-produit').value.trim() || null;
       const qte = Number(document.getElementById('adm-of-qte').value) || null;
       const machine_id = document.getElementById('adm-of-machine').value;
       const conditionnement = document.getElementById('adm-of-cond').value;
@@ -988,9 +1023,17 @@
     buildKeypad('numpad-keys', d=>{numpadBuffer+=d;document.getElementById('numpad-display').value=numpadBuffer;}, ()=>{numpadBuffer='';document.getElementById('numpad-display').value='';}, ()=>{document.getElementById('of-vrac-input').value=numpadBuffer;fermerPaveNumerique();});
 
     db.channel('aromazon-live-machines')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'machines' }, chargerDonnees)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'ordres_fabrication' }, chargerDonnees)
-      .subscribe();
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'machines' }, () => chargerDonnees())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'ordres_fabrication' }, () => chargerDonnees())
+      .subscribe((status) => {
+        const badge = document.getElementById('live-sync-status');
+        if (!badge) return;
+        badge.textContent = status === 'SUBSCRIBED' ? 'Live + Sync (3s)' : 'Sync auto (3s)';
+      });
+
+    setInterval(() => {
+      if (!document.hidden) chargerDonnees();
+    }, 3000);
 
     chargerDonnees();
   </script>
