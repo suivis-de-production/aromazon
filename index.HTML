@@ -71,14 +71,14 @@
       border: 2px solid var(--border);
       transition: background 0.2s, border-color 0.2s;
     }
-    .live-libre { background: #ffffff; border-color: #cbd5e1; }
+    .live-libre { background: #dcfce7; border-color: #16a34a; color: #14532d; }
     .live-attente { background: #e2e8f0; border-color: #94a3b8; color: #1e293b; }
-    .live-prod { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+    .live-prod { background: #bbf7d0; border-color: #15803d; color: #052e16; }
     .live-pause { background: #fef3c7; border-color: #d97706; color: #78350f; }
     .live-cond { background: #ffedd5; border-color: #ea580c; color: #7c2d12; }
     .live-pill {
       display: inline-block; padding: 5px 12px; border-radius: 999px;
-      font-size: 0.82rem; font-weight: 700; background: rgba(255,255,255,0.85); margin-bottom: 10px;
+      font-size: 0.82rem; font-weight: 700; background: rgba(255,255,255,0.88); margin-bottom: 10px;
     }
     .live-meta { font-size: 0.9rem; margin-top: 6px; line-height: 1.4; }
 
@@ -144,8 +144,8 @@
     <!-- 2. ATELIER -->
     <section id="view-atelier" class="hidden">
       <div class="header-bar">
-        <img src="logo.aromazon.png" alt="Aromazon" onclick="afficherVue('home')" />
-        <button class="outline" onclick="afficherVue('home')">Accueil</button>
+        <img src="logo.aromazon.png" alt="Aromazon" onclick="quitterAtelierEtLiberer()" />
+        <button class="outline" onclick="quitterAtelierEtLiberer()">Accueil</button>
       </div>
 
       <div id="atelier-select" class="card">
@@ -205,7 +205,10 @@
               <span id="detail-lock-badge" class="badge badge-off" style="margin-left:8px;"></span>
             </p>
           </div>
-          <button class="outline" onclick="retourListeOF()">Retour aux OF</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="outline" onclick="retourChoixMachine()">Changer de machine</button>
+            <button class="outline" onclick="retourListeOF()">Retour aux OF</button>
+          </div>
         </div>
 
         <div class="card">
@@ -253,13 +256,13 @@
             <label class="check-main"><input type="checkbox" id="chk-etiq" onchange="majBoutonLancer()" /><span>Étiquette</span></label>
             <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
               <select id="of-etiq-select" style="min-width:200px;" onchange="majBoutonLancer()"></select>
-              <button type="button" class="outline" onclick="apercuEtiquetteSelectionnee()">🖼️ Aperçu</button>
+              <button type="button" class="outline" onclick="apercuEtiquetteSelectionnee()">Aperçu</button>
             </div>
           </div>
 
           <div style="margin-top:20px; display:flex; flex-direction:column; gap:8px;">
             <button id="btn-lancer-prod" class="success" style="padding:16px; font-size:1.15rem;" disabled onclick="lancerProduction()">
-              🚀 Lancer la production
+              Lancer la production
             </button>
             <small id="lancer-hint" style="color:var(--muted); text-align:center;"></small>
           </div>
@@ -283,10 +286,10 @@
           <p id="prod-motif-txt" style="color:var(--warning); font-weight:600; min-height:22px;"></p>
 
           <div class="pilot-btns">
-            <button class="success pilot-btn" onclick="actionPlay()">▶ Play</button>
-            <button class="warning pilot-btn" onclick="ouvrirModalPause()">⏸ Pause</button>
-            <button class="danger pilot-btn" onclick="actionStop()">⏹ Stop</button>
-            <button class="purple pilot-btn" onclick="actionFinJournee()">🏠 Fin de journée</button>
+            <button class="success pilot-btn" onclick="actionPlay()">Play</button>
+            <button class="warning pilot-btn" onclick="ouvrirModalPause()">Pause</button>
+            <button class="danger pilot-btn" onclick="actionStop()">Stop</button>
+            <button class="purple pilot-btn" onclick="actionFinJournee()">Fin de journée</button>
           </div>
         </div>
       </div>
@@ -314,11 +317,10 @@
           <button id="tab-btn-cat" class="outline" onclick="afficherOngletAdmin('cat')">Catalogues</button>
         </div>
 
-        <!-- VUE D'ENSEMBLE LIVE (ONGLET PAR DÉFAUT) -->
         <div id="admin-tab-live" class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
             <h2 style="margin:0;">Vue atelier en direct</h2>
-            <span class="badge badge-on">● Live</span>
+            <span class="badge badge-on">Live</span>
           </div>
           <div id="admin-live-grid" class="grid"></div>
         </div>
@@ -477,9 +479,33 @@
       if (onglet === 'live') renderAdminLive();
     }
 
-    function entrerAtelier() {
-      opConnecte = opSelectionne = machineSelectionnee = ofSelectionne = null;
+    async function libererMachine(machineObj, forcer = false) {
+      if (!machineObj) return;
+      const courante = machines.find(m => String(m.id) === String(machineObj.id)) || machineObj;
+      const statutActuel = courante.statut || 'Libre';
+      if (!forcer && statutActuel !== 'En attente de démarrage') return;
+      const { error } = await db.from('machines').update({
+        statut: 'Libre',
+        of_actif: null,
+        equipe_active: [],
+        motif_pause_actif: null,
+        heure_debut: null
+      }).eq('id', machineObj.id);
+      if (error) afficherErreur('Libération machine : ' + error.message);
+    }
+
+    async function quitterAtelierEtLiberer() {
       arreterTimer();
+      await libererMachine(machineSelectionnee, false);
+      machineSelectionnee = null;
+      ofSelectionne = null;
+      afficherVue('home');
+    }
+
+    async function entrerAtelier() {
+      arreterTimer();
+      await libererMachine(machineSelectionnee, false);
+      opConnecte = opSelectionne = machineSelectionnee = ofSelectionne = null;
       cacherSousVuesAtelier();
       document.getElementById('atelier-select').classList.remove('hidden');
       afficherVue('atelier');
@@ -547,9 +573,16 @@
             ${m.of_actif ? `<div class="live-meta"><strong>OF :</strong> ${escapeHtml(m.of_actif)}</div>` : ''}
             ${st === 'En production' && debut ? `<div class="live-meta"><strong>Début :</strong> ${escapeHtml(debut)}</div>` : ''}
             ${st === 'Pause' && m.motif_pause_actif ? `<div class="live-meta"><strong>Motif :</strong> ${escapeHtml(m.motif_pause_actif)}</div>` : ''}
+            ${st !== 'Libre' ? `<div style="margin-top:12px;"><button type="button" class="outline" style="padding:6px 12px;font-size:0.85rem;" onclick="libererMachineDepuisAdmin('${escapeHtml(m.id)}')">Libérer</button></div>` : ''}
           </div>
         `;
       }).join('');
+    }
+
+    async function libererMachineDepuisAdmin(id) {
+      await libererMachine({ id }, true);
+      afficherOk('Machine remise en Libre.');
+      await chargerDonnees();
     }
 
     function renderSelectsCatalogues() {
@@ -600,7 +633,14 @@
       document.getElementById('op-nom').textContent = opConnecte.nom;
       cacherSousVuesAtelier(); document.getElementById('atelier-machines').classList.remove('hidden');
     }
-    function deconnecterOperateur() { entrerAtelier(); }
+    async function deconnecterOperateur() {
+      arreterTimer();
+      await libererMachine(machineSelectionnee, false);
+      opConnecte = opSelectionne = machineSelectionnee = ofSelectionne = null;
+      cacherSousVuesAtelier();
+      document.getElementById('atelier-select').classList.remove('hidden');
+      await chargerDonnees();
+    }
 
     function renderAtelierMachines() {
       document.getElementById('atelier-machines-grid').innerHTML = machines.map(m => `
@@ -627,7 +667,15 @@
       renderListeOF();
       await chargerDonnees();
     }
-    function retourChoixMachine() { cacherSousVuesAtelier(); document.getElementById('atelier-machines').classList.remove('hidden'); }
+    async function retourChoixMachine() {
+      arreterTimer();
+      await libererMachine(machineSelectionnee, false);
+      machineSelectionnee = null;
+      ofSelectionne = null;
+      cacherSousVuesAtelier();
+      document.getElementById('atelier-machines').classList.remove('hidden');
+      await chargerDonnees();
+    }
 
     function renderListeOF() {
       const el = document.getElementById('atelier-of-list');
@@ -652,7 +700,7 @@
       if (existant) return ouvrirFicheOF(existant.id);
 
       const { data, error } = await db.from('ordres_fabrication').insert([{
-        numero, machine_id: machineSelectionnee.id, cree_par_admin: false, equipe: [opConnecte.id]
+        numero, reference: numero, machine_id: machineSelectionnee.id, cree_par_admin: false, equipe: [opConnecte.id]
       }]).select().single();
       if (error) return afficherErreur('Création OF impossible : ' + error.message);
       await chargerDonnees();
@@ -915,7 +963,7 @@
       const etiqSel = document.getElementById('adm-of-etiq');
       if (!numero || !machine_id) return afficherErreur('Numéro OF et machine requis.');
       const { error } = await db.from('ordres_fabrication').insert([{
-        numero, commande_so: so, produit, quantite_cible: qte, machine_id, conditionnement, bouteille,
+        numero, reference: numero, commande_so: so, produit, quantite_cible: qte, machine_id, conditionnement, bouteille,
         etiquette_url: etiqSel.value, etiquette_nom: etiqSel.options[etiqSel.selectedIndex]?.dataset?.nom || '', cree_par_admin: true
       }]);
       if (error) return afficherErreur(error.message);
