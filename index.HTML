@@ -125,6 +125,7 @@
     table { width: 100%; border-collapse: collapse; background: #fff; }
     th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
     th { background: #f1f5f9; }
+    code { background: #f1f5f9; padding: 2px 7px; border-radius: 6px; font-size: 0.92rem; }
     .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
     .badge-on { background: #dcfce7; color: #166534; }
     .badge-off { background: #f1f5f9; color: #64748b; }
@@ -979,7 +980,16 @@
     function quitterAdmin() { adminConnecte = false; afficherVue('home'); }
 
     function renderAdmin() {
-      document.getElementById('table-operateurs-body').innerHTML = operateurs.map(o => `<tr><td><strong>${escapeHtml(o.nom)}</strong></td><td>${o.pin?'OK':'—'}</td><td><button class="danger" onclick="supprimerLigne('operateurs','${escapeHtml(o.id)}')">Supprimer</button></td></tr>`).join('');
+      document.getElementById('table-operateurs-body').innerHTML = operateurs.map(o => `
+        <tr>
+          <td><strong>${escapeHtml(o.nom)}</strong></td>
+          <td><code>${escapeHtml(o.pin || '—')}</code></td>
+          <td style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="outline" style="padding:6px 10px; font-size:0.85rem;" ${o.pin ? '' : 'disabled'} onclick="reinitialiserPinOperateur('${escapeHtml(o.id)}', '${escapeHtml(o.nom)}')">Réinitialiser PIN</button>
+            <button type="button" class="danger" style="padding:6px 10px; font-size:0.85rem;" onclick="supprimerLigne('operateurs','${escapeHtml(o.id)}')">Supprimer</button>
+          </td>
+        </tr>
+      `).join('');
       document.getElementById('table-machines-body').innerHTML = machines.map(m => `<tr><td><strong>${escapeHtml(m.nom)}</strong></td><td>${escapeHtml(m.statut||'Libre')}</td><td><button class="danger" onclick="supprimerLigne('machines','${escapeHtml(m.id)}')">Supprimer</button></td></tr>`).join('');
       document.getElementById('table-ofs-body').innerHTML = ofs.map(o => {
         const m = machines.find(x => String(x.id)===String(o.machine_id));
@@ -992,6 +1002,13 @@
     }
 
     async function ajouterOperateur() { const nom = document.getElementById('new-op-nom').value.trim(); if(!nom) return; await db.from('operateurs').insert([{ nom, actif: true }]); document.getElementById('new-op-nom').value=''; await chargerDonnees(); }
+    async function reinitialiserPinOperateur(id, nom) {
+      if (!confirm(`Réinitialiser le PIN de ${nom} ? Il devra en créer un nouveau à sa prochaine connexion.`)) return;
+      const { error } = await db.from('operateurs').update({ pin: null }).eq('id', id);
+      if (error) return afficherErreur('Réinitialisation PIN impossible : ' + error.message);
+      afficherOk(`PIN de ${nom} réinitialisé.`);
+      await chargerDonnees();
+    }
     async function ajouterMachine() { const nom = document.getElementById('new-mach-nom').value.trim(); if(!nom) return; await db.from('machines').insert([{ nom, actif: true, statut: 'Libre' }]); document.getElementById('new-mach-nom').value=''; await chargerDonnees(); }
     async function ajouterOFAdmin() {
       const numero = normaliserMO(document.getElementById('adm-of-num').value);
