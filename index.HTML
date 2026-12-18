@@ -65,6 +65,12 @@
       text-align: center; padding: 22px 16px; border: 2px solid var(--border);
       border-radius: 14px; background: #fff; cursor: pointer; transition: border-color 0.15s, transform 0.15s;
     }
+    #atelier-op-grid .tile {
+      background: #ffffff;
+      border-color: var(--border);
+      color: var(--dark);
+    }
+    #atelier-op-grid .tile:hover { border-color: var(--primary); }
     .tile.libre { border-color: #16a34a; background: #f0fdf4; }
     .tile.libre:hover { border-color: #15803d; }
     .tile.occupe { border-color: #94a3b8; background: #f1f5f9; opacity: 0.78; cursor: not-allowed; }
@@ -618,7 +624,7 @@
 
     function renderAtelierOperateurs() {
       document.getElementById('atelier-op-grid').innerHTML = operateurs.map(o => `
-        <div class="tile libre" onclick="choisirOperateur('${escapeHtml(o.id)}')">
+        <div class="tile" onclick="choisirOperateur('${escapeHtml(o.id)}')">
           <div style="font-size:1.15rem;font-weight:700;">${escapeHtml(o.nom)}</div>
           <div style="color:var(--muted);font-size:0.85rem;margin-top:4px;">${o.pin?'PIN':'1ʳᵉ connexion'}</div>
         </div>
