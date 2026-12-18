@@ -280,6 +280,15 @@
     let adminPinBuffer = '';
     let adminConnecte = false;
 
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     function afficherErreur(msg) {
       const el = document.getElementById('error-box');
       el.textContent = msg || '';
@@ -382,8 +391,8 @@
       const actifs = operateurs.filter(o => o.actif !== false);
       grid.innerHTML = actifs.length
         ? actifs.map(o => `
-            <div class="op-tile" onclick="choisirOperateur(${o.id})">
-              <div style="font-size:1.15rem; font-weight:700;">${o.nom}</div>
+            <div class="op-tile" onclick="choisirOperateur('${escapeHtml(o.id)}')">
+              <div style="font-size:1.15rem; font-weight:700;">${escapeHtml(o.nom)}</div>
               <div style="color:var(--muted); font-size:0.85rem; margin-top:4px;">
                 ${o.pin ? 'Saisir le PIN' : 'Première connexion'}
               </div>
@@ -393,8 +402,10 @@
     }
 
     function choisirOperateur(id) {
-      opSelectionne = operateurs.find(o => o.id === id);
-      if (!opSelectionne) return;
+      opSelectionne = operateurs.find(o => String(o.id) === String(id));
+      if (!opSelectionne) {
+        return afficherErreur('Opérateur introuvable (recharge la page).');
+      }
       afficherErreur('');
       pinBuffer = '';
       pinPremiereSaisie = null;
@@ -469,12 +480,12 @@
             const cls = st === 'En marche' ? 'badge-on' : (st.includes('Pause') ? 'badge-pause' : 'badge-off');
             return `
               <div class="card" style="margin:0;">
-                <h3 style="margin:0 0 10px;">${m.nom}</h3>
-                <p><span class="badge ${cls}">${st}</span></p>
+                <h3 style="margin:0 0 10px;">${escapeHtml(m.nom)}</h3>
+                <p><span class="badge ${cls}">${escapeHtml(st)}</span></p>
                 <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:12px;">
-                  <button class="success" onclick="changerStatutMachine(${m.id}, 'En marche')">Démarrer</button>
-                  <button class="warning" onclick="changerStatutMachine(${m.id}, 'Pause 10 min')">Pause 10 min</button>
-                  <button class="danger" onclick="changerStatutMachine(${m.id}, 'Arrêtée')">Arrêter</button>
+                  <button class="success" onclick="changerStatutMachine('${escapeHtml(m.id)}', 'En marche')">Démarrer</button>
+                  <button class="warning" onclick="changerStatutMachine('${escapeHtml(m.id)}', 'Pause 10 min')">Pause 10 min</button>
+                  <button class="danger" onclick="changerStatutMachine('${escapeHtml(m.id)}', 'Arrêtée')">Arrêter</button>
                 </div>
               </div>
             `;
@@ -510,19 +521,19 @@
     function renderAdminTables() {
       document.getElementById('table-operateurs-body').innerHTML = operateurs.map(o => `
         <tr>
-          <td><strong>${o.nom}</strong></td>
+          <td><strong>${escapeHtml(o.nom)}</strong></td>
           <td>${o.pin ? 'OK' : 'À créer'}</td>
           <td><span class="badge ${o.actif !== false ? 'badge-on' : 'badge-off'}">${o.actif !== false ? 'Actif' : 'Inactif'}</span></td>
-          <td><button class="outline" onclick="toggleOperateur(${o.id}, ${o.actif !== false})">${o.actif !== false ? 'Désactiver' : 'Activer'}</button></td>
+          <td><button class="danger" onclick="supprimerOperateur('${escapeHtml(o.id)}', '${escapeHtml(o.nom).replace(/'/g, "\\'")}')">Supprimer</button></td>
         </tr>
       `).join('');
 
       document.getElementById('table-machines-body').innerHTML = machines.map(m => `
         <tr>
-          <td><strong>${m.nom}</strong></td>
-          <td>${m.statut || 'Arrêtée'}</td>
+          <td><strong>${escapeHtml(m.nom)}</strong></td>
+          <td>${escapeHtml(m.statut || 'Arrêtée')}</td>
           <td><span class="badge ${m.actif !== false ? 'badge-on' : 'badge-off'}">${m.actif !== false ? 'Active' : 'Inactive'}</span></td>
-          <td><button class="outline" onclick="toggleMachine(${m.id}, ${m.actif !== false})">${m.actif !== false ? 'Désactiver' : 'Activer'}</button></td>
+          <td><button class="danger" onclick="supprimerMachine('${escapeHtml(m.id)}', '${escapeHtml(m.nom).replace(/'/g, "\\'")}')">Supprimer</button></td>
         </tr>
       `).join('');
     }
@@ -537,10 +548,21 @@
       await chargerDonnees();
     }
 
-    async function toggleOperateur(id, actifActuel) {
-      const { error } = await db.from('operateurs').update({ actif: !actifActuel }).eq('id', id);
-      if (error) return afficherErreur('Mise à jour impossible : ' + error.message);
-      afficherOk(!actifActuel ? 'Opérateur activé.' : 'Opérateur désactivé.');
+    async function supprimerOperateur(id, nom) {
+      if (!confirm(`Supprimer l'opérateur "${nom}" ?`)) return;
+
+      const { data, error } = await db
+        .from('operateurs')
+        .delete()
+        .eq('id', id)
+        .select();
+
+      if (error) return afficherErreur('Suppression impossible : ' + error.message);
+      if (!data || data.length === 0) {
+        return afficherErreur('Aucune ligne supprimée (vérifie la policy DELETE ou la clé étrangère).');
+      }
+
+      afficherOk(`Opérateur "${nom}" supprimé.`);
       await chargerDonnees();
     }
 
@@ -554,10 +576,21 @@
       await chargerDonnees();
     }
 
-    async function toggleMachine(id, actifActuel) {
-      const { error } = await db.from('machines').update({ actif: !actifActuel }).eq('id', id);
-      if (error) return afficherErreur('Mise à jour impossible : ' + error.message);
-      afficherOk(!actifActuel ? 'Machine activée.' : 'Machine désactivée.');
+    async function supprimerMachine(id, nom) {
+      if (!confirm(`Supprimer la machine "${nom}" ?`)) return;
+
+      const { data, error } = await db
+        .from('machines')
+        .delete()
+        .eq('id', id)
+        .select();
+
+      if (error) return afficherErreur('Suppression impossible : ' + error.message);
+      if (!data || data.length === 0) {
+        return afficherErreur('Aucune ligne supprimée (vérifie la policy DELETE ou la clé étrangère).');
+      }
+
+      afficherOk(`Machine "${nom}" supprimée.`);
       await chargerDonnees();
     }
 
