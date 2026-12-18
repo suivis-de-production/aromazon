@@ -135,7 +135,7 @@
       border-radius: 8px;
       font-size: 0.95rem;
       flex: 1;
-      min-width: 160px;
+      min-width: 180px;
     }
     table { width: 100%; border-collapse: collapse; background: #fff; }
     th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.92rem; }
@@ -231,13 +231,12 @@
         <div class="card">
           <h2 style="margin-top:0;">Ajouter un opérateur</h2>
           <div class="form-row">
-            <input id="new-op-nom" type="text" placeholder="Prénom / Nom" />
-            <input id="new-op-matricule" type="text" placeholder="Matricule" />
+            <input id="new-op-nom" type="text" placeholder="Prénom" />
             <button class="primary" onclick="ajouterOperateur()">Ajouter</button>
           </div>
           <table>
             <thead>
-              <tr><th>Nom</th><th>Matricule</th><th>PIN</th><th>État</th><th>Action</th></tr>
+              <tr><th>Prénom</th><th>PIN</th><th>État</th><th>Action</th></tr>
             </thead>
             <tbody id="table-operateurs-body"></tbody>
           </table>
@@ -247,12 +246,11 @@
           <h2 style="margin-top:0;">Parc machine</h2>
           <div class="form-row">
             <input id="new-mach-nom" type="text" placeholder="Nom de la machine" />
-            <input id="new-mach-zone" type="text" placeholder="Zone" />
             <button class="primary" onclick="ajouterMachine()">Ajouter</button>
           </div>
           <table>
             <thead>
-              <tr><th>Machine</th><th>Zone</th><th>Statut</th><th>État</th><th>Action</th></tr>
+              <tr><th>Machine</th><th>Statut</th><th>État</th><th>Action</th></tr>
             </thead>
             <tbody id="table-machines-body"></tbody>
           </table>
@@ -268,7 +266,7 @@
   <script>
     const SUPABASE_URL = 'https://hoegitifqaaofsblbikw.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_k1_a_-qOyRqsIYIJLEqSFw_73M5TvWX';
-    const ADMIN_PIN = '1234'; // À modifier si besoin
+    const ADMIN_PIN = '1234';
     const PIN_LENGTH = 4;
 
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -278,7 +276,7 @@
     let opSelectionne = null;
     let opConnecte = null;
     let pinBuffer = '';
-    let pinPremiereSaisie = null; // Pour confirmation à la 1re connexion
+    let pinPremiereSaisie = null;
     let adminPinBuffer = '';
     let adminConnecte = false;
 
@@ -471,8 +469,7 @@
             const cls = st === 'En marche' ? 'badge-on' : (st.includes('Pause') ? 'badge-pause' : 'badge-off');
             return `
               <div class="card" style="margin:0;">
-                <h3 style="margin:0 0 4px;">${m.nom}</h3>
-                <p style="margin:0 0 10px; color:var(--muted); font-size:0.88rem;">${m.zone || '—'}</p>
+                <h3 style="margin:0 0 10px;">${m.nom}</h3>
                 <p><span class="badge ${cls}">${st}</span></p>
                 <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:12px;">
                   <button class="success" onclick="changerStatutMachine(${m.id}, 'En marche')">Démarrer</button>
@@ -489,7 +486,7 @@
       const { error } = await db.from('machines').update({ statut }).eq('id', id);
       if (error) return afficherErreur(error.message);
       afficherOk(`${statut} enregistré.`);
-      chargerDonnees();
+      await chargerDonnees();
     }
 
     function validerPinAdmin() {
@@ -514,7 +511,6 @@
       document.getElementById('table-operateurs-body').innerHTML = operateurs.map(o => `
         <tr>
           <td><strong>${o.nom}</strong></td>
-          <td>${o.matricule || '—'}</td>
           <td>${o.pin ? 'OK' : 'À créer'}</td>
           <td><span class="badge ${o.actif !== false ? 'badge-on' : 'badge-off'}">${o.actif !== false ? 'Actif' : 'Inactif'}</span></td>
           <td><button class="outline" onclick="toggleOperateur(${o.id}, ${o.actif !== false})">${o.actif !== false ? 'Désactiver' : 'Activer'}</button></td>
@@ -524,7 +520,6 @@
       document.getElementById('table-machines-body').innerHTML = machines.map(m => `
         <tr>
           <td><strong>${m.nom}</strong></td>
-          <td>${m.zone || '—'}</td>
           <td>${m.statut || 'Arrêtée'}</td>
           <td><span class="badge ${m.actif !== false ? 'badge-on' : 'badge-off'}">${m.actif !== false ? 'Active' : 'Inactive'}</span></td>
           <td><button class="outline" onclick="toggleMachine(${m.id}, ${m.actif !== false})">${m.actif !== false ? 'Désactiver' : 'Activer'}</button></td>
@@ -534,38 +529,36 @@
 
     async function ajouterOperateur() {
       const nom = document.getElementById('new-op-nom').value.trim();
-      const matricule = document.getElementById('new-op-matricule').value.trim();
-      if (!nom) return afficherErreur('Indique un nom.');
-      const { error } = await db.from('operateurs').insert([{ nom, matricule, actif: true }]);
-      if (error) return afficherErreur(error.message);
+      if (!nom) return afficherErreur('Indique un prénom.');
+      const { error } = await db.from('operateurs').insert([{ nom, actif: true }]);
+      if (error) return afficherErreur('Ajout impossible : ' + error.message);
       document.getElementById('new-op-nom').value = '';
-      document.getElementById('new-op-matricule').value = '';
       afficherOk('Opérateur ajouté.');
-      chargerDonnees();
+      await chargerDonnees();
     }
 
     async function toggleOperateur(id, actifActuel) {
       const { error } = await db.from('operateurs').update({ actif: !actifActuel }).eq('id', id);
-      if (error) return afficherErreur(error.message);
-      chargerDonnees();
+      if (error) return afficherErreur('Mise à jour impossible : ' + error.message);
+      afficherOk(!actifActuel ? 'Opérateur activé.' : 'Opérateur désactivé.');
+      await chargerDonnees();
     }
 
     async function ajouterMachine() {
       const nom = document.getElementById('new-mach-nom').value.trim();
-      const zone = document.getElementById('new-mach-zone').value.trim();
       if (!nom) return afficherErreur('Indique un nom de machine.');
-      const { error } = await db.from('machines').insert([{ nom, zone, actif: true, statut: 'Arrêtée' }]);
-      if (error) return afficherErreur(error.message);
+      const { error } = await db.from('machines').insert([{ nom, actif: true, statut: 'Arrêtée' }]);
+      if (error) return afficherErreur('Ajout impossible : ' + error.message);
       document.getElementById('new-mach-nom').value = '';
-      document.getElementById('new-mach-zone').value = '';
       afficherOk('Machine ajoutée.');
-      chargerDonnees();
+      await chargerDonnees();
     }
 
     async function toggleMachine(id, actifActuel) {
       const { error } = await db.from('machines').update({ actif: !actifActuel }).eq('id', id);
-      if (error) return afficherErreur(error.message);
-      chargerDonnees();
+      if (error) return afficherErreur('Mise à jour impossible : ' + error.message);
+      afficherOk(!actifActuel ? 'Machine activée.' : 'Machine désactivée.');
+      await chargerDonnees();
     }
 
     buildKeypad(
