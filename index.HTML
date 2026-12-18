@@ -23,65 +23,113 @@
       background: var(--bg);
       color: var(--dark);
       margin: 0;
-      padding: 0;
-    }
-    .topbar {
-      background: #fff;
-      border-bottom: 1px solid var(--border);
-      padding: 12px 24px;
+      min-height: 100vh;
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
+      flex-direction: column;
     }
-    .topbar img { height: 42px; cursor: pointer; }
-    .nav-btns { display: flex; gap: 8px; flex-wrap: wrap; }
-    .container { max-width: 1100px; margin: 0 auto; padding: 24px; }
+    .container {
+      max-width: 1100px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px;
+      flex: 1;
+    }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 20px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
       margin-bottom: 20px;
     }
-    .hero {
+    .landing {
+      min-height: 75vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
       text-align: center;
-      padding: 48px 24px;
+      gap: 28px;
     }
-    .hero img { max-width: 340px; width: 100%; margin-bottom: 24px; }
-    .hero h1 { font-size: 1.6rem; margin: 0 0 8px; }
-    .hero p { color: var(--muted); margin: 0 0 28px; }
+    .landing img {
+      max-width: 380px;
+      width: 100%;
+      height: auto;
+    }
     button {
       background: var(--dark);
       color: #fff;
       border: none;
-      padding: 10px 16px;
-      border-radius: 8px;
+      padding: 12px 18px;
+      border-radius: 10px;
       cursor: pointer;
       font-weight: 600;
-      font-size: 0.95rem;
+      font-size: 1rem;
+      touch-action: manipulation;
     }
     button:hover { opacity: 0.92; }
     button.primary { background: var(--primary); }
-    button.big { padding: 14px 28px; font-size: 1.1rem; }
+    button.hero-btn { padding: 18px 36px; font-size: 1.2rem; border-radius: 12px; }
     button.outline { background: #fff; color: var(--dark); border: 1px solid var(--border); }
     button.success { background: var(--success); }
     button.warning { background: var(--warning); }
     button.danger { background: var(--danger); }
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .header-bar img { height: 38px; cursor: pointer; }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
     }
-    .form-row {
+    .op-tile {
+      text-align: center;
+      padding: 20px 16px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.1s;
+    }
+    .op-tile:hover { border-color: var(--primary); transform: translateY(-1px); }
+    .pin-box { max-width: 360px; margin: 16px auto; text-align: center; }
+    .pin-dots {
       display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 16px;
+      justify-content: center;
+      gap: 12px;
+      margin: 16px 0 20px;
     }
-    input, select {
+    .pin-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid var(--primary);
+      background: transparent;
+    }
+    .pin-dot.filled { background: var(--primary); }
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .keypad button {
+      padding: 18px 0;
+      font-size: 1.35rem;
+      background: #f1f5f9;
+      color: var(--dark);
+      border: 1px solid var(--border);
+    }
+    .keypad button.key-clear { background: #fee2e2; color: #991b1b; font-size: 1rem; }
+    .keypad button.key-ok { background: var(--primary); color: #fff; font-size: 1rem; }
+    .form-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    input {
       padding: 10px 12px;
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -89,179 +137,150 @@
       flex: 1;
       min-width: 160px;
     }
-    .error-box {
-      background: #fee2e2;
-      color: #991b1b;
-      padding: 12px 16px;
-      border-radius: 8px;
-      margin-bottom: 16px;
-      display: none;
-    }
-    .ok-box {
-      background: #dcfce7;
-      color: #166534;
-      padding: 12px 16px;
-      border-radius: 8px;
-      margin-bottom: 16px;
-      display: none;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      background: #fff;
-    }
-    th, td {
-      padding: 10px 12px;
-      text-align: left;
-      border-bottom: 1px solid var(--border);
-      font-size: 0.92rem;
-    }
+    table { width: 100%; border-collapse: collapse; background: #fff; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.92rem; }
     th { background: #f1f5f9; }
-    .badge {
-      display: inline-block;
-      padding: 3px 8px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 600;
-    }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.82rem; font-weight: 600; }
     .badge-on { background: #dcfce7; color: #166534; }
     .badge-off { background: #f1f5f9; color: #64748b; }
     .badge-pause { background: #fef3c7; color: #92400e; }
-    .hidden { display: none !important; }
-    .pin-modal {
-      max-width: 380px;
-      margin: 24px auto;
-      text-align: center;
+    .error-box, .ok-box {
+      padding: 12px 16px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      display: none;
     }
+    .error-box { background: #fee2e2; color: #991b1b; }
+    .ok-box { background: #dcfce7; color: #166534; }
+    .admin-footer {
+      text-align: center;
+      padding: 14px;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+    .admin-link {
+      background: none;
+      color: var(--muted);
+      padding: 4px 8px;
+      font-size: 0.82rem;
+      text-decoration: underline;
+    }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
-
-  <!-- BARRE DE NAVIGATION -->
-  <header class="topbar">
-    <img src="logo.aromazon.png" alt="Aromazon" onclick="afficherVue('home')" />
-    <div class="nav-btns">
-      <button class="outline" onclick="afficherVue('home')">Accueil</button>
-      <button class="primary" onclick="afficherVue('atelier')">Entrer dans l'atelier</button>
-      <button class="outline" onclick="afficherVue('operateurs')">Opérateurs</button>
-      <button class="outline" onclick="afficherVue('machines')">Parc machine</button>
-    </div>
-  </header>
-
   <main class="container">
     <div id="error-box" class="error-box"></div>
     <div id="ok-box" class="ok-box"></div>
 
-    <!-- VUE 1 : MENU PRINCIPAL -->
-    <section id="view-home" class="card hero">
+    <!-- 1. ACCUEIL ÉPURÉ -->
+    <section id="view-home" class="landing">
       <img src="logo.aromazon.png" alt="Aromazon — Créateur de saveurs" />
-      <h1>Suivi de production en temps réel</h1>
-      <p id="info-horaire">Chargement des horaires...</p>
-      <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
-        <button class="primary big" onclick="afficherVue('atelier')">Entrer dans l'atelier</button>
-        <button class="outline big" onclick="afficherVue('operateurs')">Config opérateurs</button>
-        <button class="outline big" onclick="afficherVue('machines')">Parc machine</button>
-      </div>
+      <button class="primary hero-btn" onclick="entrerAtelier()">Entrer dans l'atelier</button>
     </section>
 
-    <!-- VUE 2 : CONNEXION OPÉRATEUR + PIN -->
+    <!-- 2. ATELIER : SÉLECTION OPÉRATEUR, PIN PAVÉ NUMÉRIQUE & MACHINES -->
     <section id="view-atelier" class="hidden">
-      <div id="atelier-login" class="card">
-        <h2>Qui entre dans l'atelier ?</h2>
-        <p style="color:var(--muted);">Sélectionne ton nom pour te connecter avec ton code PIN.</p>
+      <div class="header-bar">
+        <img src="logo.aromazon.png" alt="Aromazon" onclick="afficherVue('home')" />
+        <button class="outline" onclick="afficherVue('home')">Accueil</button>
+      </div>
+
+      <div id="atelier-select" class="card">
+        <h2 style="margin-top:0;">Choisis ton prénom</h2>
         <div id="atelier-op-grid" class="grid"></div>
       </div>
 
-      <div id="atelier-pin" class="card pin-modal hidden">
-        <h3 id="pin-titre">Connexion</h3>
-        <p id="pin-sous-titre" style="color:var(--muted);"></p>
-        <input id="pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="Code PIN (4 chiffres)" style="text-align:center; font-size:1.3rem; letter-spacing:4px; margin-bottom:14px; width:100%;" />
-        <div style="display:flex; gap:8px; justify-content:center;">
-          <button class="outline" onclick="annulerPin()">Retour</button>
-          <button class="primary" onclick="validerPin()">Valider</button>
-        </div>
+      <div id="atelier-pin" class="card pin-box hidden">
+        <h3 id="pin-titre" style="margin:0 0 6px;"></h3>
+        <p id="pin-sous-titre" style="margin:0; color:var(--muted); font-size:0.92rem;"></p>
+        <div id="pin-dots" class="pin-dots"></div>
+        <div id="atelier-keypad" class="keypad"></div>
+        <button class="outline" style="width:100%;" onclick="retourListeOperateurs()">Changer de prénom</button>
       </div>
 
       <div id="atelier-dashboard" class="hidden">
         <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
           <div>
-            <h2 style="margin:0;">Bonjour, <span id="op-connecte-nom"></span></h2>
-            <p style="margin:4px 0 0; color:var(--muted);">Matricule : <span id="op-connecte-mat"></span></p>
+            <h2 style="margin:0;">Bonjour, <span id="op-nom"></span></h2>
+            <p style="margin:4px 0 0; color:var(--muted);" id="info-horaire"></p>
           </div>
-          <button class="outline" onclick="deconnecterOperateur()">Changer d'opérateur</button>
+          <button class="outline" onclick="deconnecterOperateur()">Déconnexion</button>
         </div>
 
-        <h2>Machines de l'atelier</h2>
+        <h2>Machines</h2>
         <div id="atelier-machines-grid" class="grid"></div>
       </div>
     </section>
 
-    <!-- VUE 3 : CONFIGURATION DES OPÉRATEURS -->
-    <section id="view-operateurs" class="hidden">
-      <div class="card">
-        <h2>Ajouter un opérateur</h2>
-        <div class="form-row">
-          <input id="new-op-nom" type="text" placeholder="Nom / Prénom" />
-          <input id="new-op-matricule" type="text" placeholder="Matricule" />
-          <button class="primary" onclick="ajouterOperateur()">Ajouter</button>
+    <!-- 3. ESPACE ADMINISTRATEUR (SÉPARÉ) -->
+    <section id="view-admin" class="hidden">
+      <div class="header-bar">
+        <img src="logo.aromazon.png" alt="Aromazon" onclick="afficherVue('home')" />
+        <button class="outline" onclick="quitterAdmin()">Quitter l'admin</button>
+      </div>
+
+      <div id="admin-login" class="card pin-box">
+        <h2 style="margin-top:0;">Espace administrateur</h2>
+        <p style="color:var(--muted); font-size:0.92rem;">Saisis le code PIN administrateur.</p>
+        <div id="admin-dots" class="pin-dots"></div>
+        <div id="admin-keypad" class="keypad"></div>
+      </div>
+
+      <div id="admin-panel" class="hidden">
+        <div class="card">
+          <h2 style="margin-top:0;">Ajouter un opérateur</h2>
+          <div class="form-row">
+            <input id="new-op-nom" type="text" placeholder="Prénom / Nom" />
+            <input id="new-op-matricule" type="text" placeholder="Matricule" />
+            <button class="primary" onclick="ajouterOperateur()">Ajouter</button>
+          </div>
+          <table>
+            <thead>
+              <tr><th>Nom</th><th>Matricule</th><th>PIN</th><th>État</th><th>Action</th></tr>
+            </thead>
+            <tbody id="table-operateurs-body"></tbody>
+          </table>
         </div>
-      </div>
 
-      <div class="card">
-        <h2>Liste des opérateurs</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Nom</th>
-              <th>Matricule</th>
-              <th>PIN</th>
-              <th>Statut</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody id="table-operateurs-body"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- VUE 4 : PARC MACHINE -->
-    <section id="view-machines" class="hidden">
-      <div class="card">
-        <h2>Ajouter une machine</h2>
-        <div class="form-row">
-          <input id="new-mach-nom" type="text" placeholder="Nom de la machine" />
-          <input id="new-mach-zone" type="text" placeholder="Zone (ex: Conditionnement)" />
-          <button class="primary" onclick="ajouterMachine()">Ajouter</button>
+        <div class="card">
+          <h2 style="margin-top:0;">Parc machine</h2>
+          <div class="form-row">
+            <input id="new-mach-nom" type="text" placeholder="Nom de la machine" />
+            <input id="new-mach-zone" type="text" placeholder="Zone" />
+            <button class="primary" onclick="ajouterMachine()">Ajouter</button>
+          </div>
+          <table>
+            <thead>
+              <tr><th>Machine</th><th>Zone</th><th>Statut</th><th>État</th><th>Action</th></tr>
+            </thead>
+            <tbody id="table-machines-body"></tbody>
+          </table>
         </div>
-      </div>
-
-      <div class="card">
-        <h2>Parc machine</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Machine</th>
-              <th>Zone</th>
-              <th>État en direct</th>
-              <th>Actif</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody id="table-machines-body"></tbody>
-        </table>
       </div>
     </section>
   </main>
 
+  <footer class="admin-footer">
+    <button class="admin-link" onclick="afficherVue('admin')">Espace administrateur</button>
+  </footer>
+
   <script>
     const SUPABASE_URL = 'https://hoegitifqaaofsblbikw.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_k1_a_-qOyRqsIYIJLEqSFw_73M5TvWX';
+    const ADMIN_PIN = '1234'; // À modifier si besoin
+    const PIN_LENGTH = 4;
+
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let operateurs = [];
     let machines = [];
     let opSelectionne = null;
     let opConnecte = null;
+    let pinBuffer = '';
+    let pinPremiereSaisie = null; // Pour confirmation à la 1re connexion
+    let adminPinBuffer = '';
+    let adminConnecte = false;
 
     function afficherErreur(msg) {
       const el = document.getElementById('error-box');
@@ -273,7 +292,7 @@
       const el = document.getElementById('ok-box');
       el.textContent = msg || '';
       el.style.display = msg ? 'block' : 'none';
-      if (msg) setTimeout(() => el.style.display = 'none', 3000);
+      if (msg) setTimeout(() => { el.style.display = 'none'; }, 3000);
     }
 
     function majInfoHoraire() {
@@ -289,21 +308,60 @@
         ouv = 180;
         active = m >= 510 && m < 690;
       }
-      document.getElementById('info-horaire').textContent =
-        `Plage horaire : ${active ? 'Active' : 'Hors plage'} · Ouverture théorique : ${ouv} min`;
+      const el = document.getElementById('info-horaire');
+      if (el) {
+        el.textContent = `Horaire : ${active ? 'Active' : 'Hors plage'} · Ouverture théorique : ${ouv} min`;
+      }
     }
 
     function afficherVue(vue) {
       afficherErreur('');
-      ['home', 'atelier', 'operateurs', 'machines'].forEach(v => {
+      ['home', 'atelier', 'admin'].forEach(v => {
         document.getElementById('view-' + v).classList.toggle('hidden', v !== vue);
       });
-      if (vue === 'atelier' && !opConnecte) {
-        document.getElementById('atelier-login').classList.remove('hidden');
-        document.getElementById('atelier-pin').classList.add('hidden');
-        document.getElementById('atelier-dashboard').classList.add('hidden');
+      if (vue === 'admin') {
+        adminPinBuffer = '';
+        renderDots('admin-dots', '');
+        document.getElementById('admin-login').classList.toggle('hidden', adminConnecte);
+        document.getElementById('admin-panel').classList.toggle('hidden', !adminConnecte);
       }
       chargerDonnees();
+    }
+
+    function entrerAtelier() {
+      opConnecte = null;
+      opSelectionne = null;
+      pinBuffer = '';
+      pinPremiereSaisie = null;
+      document.getElementById('atelier-select').classList.remove('hidden');
+      document.getElementById('atelier-pin').classList.add('hidden');
+      document.getElementById('atelier-dashboard').classList.add('hidden');
+      afficherVue('atelier');
+    }
+
+    function buildKeypad(containerId, onDigit, onClear, onOk) {
+      const el = document.getElementById(containerId);
+      const touches = ['1','2','3','4','5','6','7','8','9','C','0','OK'];
+      el.innerHTML = touches.map(t => {
+        if (t === 'C') return `<button type="button" class="key-clear" data-key="C">Effacer</button>`;
+        if (t === 'OK') return `<button type="button" class="key-ok" data-key="OK">Valider</button>`;
+        return `<button type="button" data-key="${t}">${t}</button>`;
+      }).join('');
+      el.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.key;
+          if (k === 'C') onClear();
+          else if (k === 'OK') onOk();
+          else onDigit(k);
+        });
+      });
+    }
+
+    function renderDots(containerId, val) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = Array.from({ length: PIN_LENGTH }, (_, i) =>
+        `<span class="pin-dot ${i < val.length ? 'filled' : ''}"></span>`
+      ).join('');
     }
 
     async function chargerDonnees() {
@@ -312,17 +370,13 @@
         db.from('operateurs').select('*').order('id', { ascending: true }),
         db.from('machines').select('*').order('id', { ascending: true })
       ]);
-
       if (oRes.error) return afficherErreur('Erreur opérateurs : ' + oRes.error.message);
       if (mRes.error) return afficherErreur('Erreur machines : ' + mRes.error.message);
-
       operateurs = oRes.data || [];
       machines = mRes.data || [];
-
       renderAtelierOperateurs();
       renderAtelierMachines();
-      renderTableOperateurs();
-      renderTableMachines();
+      renderAdminTables();
     }
 
     function renderAtelierOperateurs() {
@@ -330,55 +384,74 @@
       const actifs = operateurs.filter(o => o.actif !== false);
       grid.innerHTML = actifs.length
         ? actifs.map(o => `
-            <div class="card" style="text-align:center; margin:0; cursor:pointer;" onclick="ouvrirPin(${o.id})">
-              <h3 style="margin:0 0 6px;">${o.nom}</h3>
-              <p style="margin:0; color:var(--muted); font-size:0.85rem;">Matricule : ${o.matricule || '—'}</p>
-              <p style="margin:8px 0 0; font-size:0.8rem; color:var(--primary);">
-                ${o.pin ? 'Entrer mon PIN' : 'Première connexion (créer PIN)'}
-              </p>
+            <div class="op-tile" onclick="choisirOperateur(${o.id})">
+              <div style="font-size:1.15rem; font-weight:700;">${o.nom}</div>
+              <div style="color:var(--muted); font-size:0.85rem; margin-top:4px;">
+                ${o.pin ? 'Saisir le PIN' : 'Première connexion'}
+              </div>
             </div>
           `).join('')
-        : '<p>Aucun opérateur actif. Va dans "Opérateurs" pour en ajouter.</p>';
+        : '<p>Aucun opérateur actif.</p>';
     }
 
-    function ouvrirPin(opId) {
-      opSelectionne = operateurs.find(o => o.id === opId);
+    function choisirOperateur(id) {
+      opSelectionne = operateurs.find(o => o.id === id);
       if (!opSelectionne) return;
-      document.getElementById('atelier-login').classList.add('hidden');
-      document.getElementById('atelier-pin').classList.remove('hidden');
-      document.getElementById('pin-input').value = '';
+      afficherErreur('');
+      pinBuffer = '';
+      pinPremiereSaisie = null;
+      renderDots('pin-dots', pinBuffer);
       document.getElementById('pin-titre').textContent = opSelectionne.nom;
       document.getElementById('pin-sous-titre').textContent = opSelectionne.pin
-        ? 'Saisis ton code PIN pour entrer dans l’atelier.'
-        : 'Première connexion : choisis ton nouveau code PIN.';
-      document.getElementById('pin-input').focus();
+        ? 'Tape ton code PIN à 4 chiffres.'
+        : 'Première connexion : crée ton code PIN à 4 chiffres.';
+      document.getElementById('atelier-select').classList.add('hidden');
+      document.getElementById('atelier-pin').classList.remove('hidden');
     }
 
-    function annulerPin() {
+    function retourListeOperateurs() {
       opSelectionne = null;
+      pinBuffer = '';
+      pinPremiereSaisie = null;
       document.getElementById('atelier-pin').classList.add('hidden');
-      document.getElementById('atelier-login').classList.remove('hidden');
+      document.getElementById('atelier-select').classList.remove('hidden');
     }
 
-    async function validerPin() {
-      const pin = document.getElementById('pin-input').value.trim();
-      if (pin.length < 4) return afficherErreur('Le code PIN doit contenir au moins 4 chiffres.');
-
+    async function validerPinOperateur() {
+      if (pinBuffer.length !== PIN_LENGTH) {
+        return afficherErreur('Saisis 4 chiffres.');
+      }
       if (!opSelectionne.pin) {
-        const { error } = await db.from('operateurs').update({ pin }).eq('id', opSelectionne.id);
+        if (!pinPremiereSaisie) {
+          pinPremiereSaisie = pinBuffer;
+          pinBuffer = '';
+          renderDots('pin-dots', pinBuffer);
+          document.getElementById('pin-sous-titre').textContent = 'Confirme ton code PIN à 4 chiffres.';
+          return;
+        }
+        if (pinBuffer !== pinPremiereSaisie) {
+          pinPremiereSaisie = null;
+          pinBuffer = '';
+          renderDots('pin-dots', pinBuffer);
+          document.getElementById('pin-sous-titre').textContent = 'Les deux PIN ne correspondent pas. Recommence.';
+          return afficherErreur('Code PIN différent.');
+        }
+        const { error } = await db.from('operateurs').update({ pin: pinBuffer }).eq('id', opSelectionne.id);
         if (error) return afficherErreur(error.message);
-        opSelectionne.pin = pin;
-        afficherOk('Code PIN enregistré !');
-      } else if (opSelectionne.pin !== pin) {
+        opSelectionne.pin = pinBuffer;
+        afficherOk('Code PIN enregistré.');
+      } else if (opSelectionne.pin !== pinBuffer) {
+        pinBuffer = '';
+        renderDots('pin-dots', pinBuffer);
         return afficherErreur('Code PIN incorrect.');
       }
 
       afficherErreur('');
       opConnecte = opSelectionne;
-      document.getElementById('op-connecte-nom').textContent = opConnecte.nom;
-      document.getElementById('op-connecte-mat').textContent = opConnecte.matricule || '—';
+      document.getElementById('op-nom').textContent = opConnecte.nom;
       document.getElementById('atelier-pin').classList.add('hidden');
       document.getElementById('atelier-dashboard').classList.remove('hidden');
+      majInfoHoraire();
       renderAtelierMachines();
     }
 
@@ -386,7 +459,7 @@
       opConnecte = null;
       opSelectionne = null;
       document.getElementById('atelier-dashboard').classList.add('hidden');
-      document.getElementById('atelier-login').classList.remove('hidden');
+      document.getElementById('atelier-select').classList.remove('hidden');
     }
 
     function renderAtelierMachines() {
@@ -399,7 +472,7 @@
             return `
               <div class="card" style="margin:0;">
                 <h3 style="margin:0 0 4px;">${m.nom}</h3>
-                <p style="margin:0 0 10px; color:var(--muted); font-size:0.85rem;">Zone : ${m.zone || '—'}</p>
+                <p style="margin:0 0 10px; color:var(--muted); font-size:0.88rem;">${m.zone || '—'}</p>
                 <p><span class="badge ${cls}">${st}</span></p>
                 <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:12px;">
                   <button class="success" onclick="changerStatutMachine(${m.id}, 'En marche')">Démarrer</button>
@@ -409,24 +482,52 @@
               </div>
             `;
           }).join('')
-        : '<p>Aucune machine active. Va dans "Parc machine" pour en ajouter.</p>';
+        : '<p>Aucune machine active.</p>';
     }
 
     async function changerStatutMachine(id, statut) {
       const { error } = await db.from('machines').update({ statut }).eq('id', id);
       if (error) return afficherErreur(error.message);
-      afficherOk(`Statut mis à jour : ${statut}`);
+      afficherOk(`${statut} enregistré.`);
       chargerDonnees();
     }
 
-    function renderTableOperateurs() {
+    function validerPinAdmin() {
+      if (adminPinBuffer !== ADMIN_PIN) {
+        adminPinBuffer = '';
+        renderDots('admin-dots', '');
+        return afficherErreur('PIN administrateur incorrect.');
+      }
+      afficherErreur('');
+      adminConnecte = true;
+      document.getElementById('admin-login').classList.add('hidden');
+      document.getElementById('admin-panel').classList.remove('hidden');
+    }
+
+    function quitterAdmin() {
+      adminConnecte = false;
+      adminPinBuffer = '';
+      afficherVue('home');
+    }
+
+    function renderAdminTables() {
       document.getElementById('table-operateurs-body').innerHTML = operateurs.map(o => `
         <tr>
           <td><strong>${o.nom}</strong></td>
           <td>${o.matricule || '—'}</td>
-          <td>${o.pin ? 'Configuré' : 'À créer'}</td>
+          <td>${o.pin ? 'OK' : 'À créer'}</td>
           <td><span class="badge ${o.actif !== false ? 'badge-on' : 'badge-off'}">${o.actif !== false ? 'Actif' : 'Inactif'}</span></td>
           <td><button class="outline" onclick="toggleOperateur(${o.id}, ${o.actif !== false})">${o.actif !== false ? 'Désactiver' : 'Activer'}</button></td>
+        </tr>
+      `).join('');
+
+      document.getElementById('table-machines-body').innerHTML = machines.map(m => `
+        <tr>
+          <td><strong>${m.nom}</strong></td>
+          <td>${m.zone || '—'}</td>
+          <td>${m.statut || 'Arrêtée'}</td>
+          <td><span class="badge ${m.actif !== false ? 'badge-on' : 'badge-off'}">${m.actif !== false ? 'Active' : 'Inactive'}</span></td>
+          <td><button class="outline" onclick="toggleMachine(${m.id}, ${m.actif !== false})">${m.actif !== false ? 'Désactiver' : 'Activer'}</button></td>
         </tr>
       `).join('');
     }
@@ -434,7 +535,7 @@
     async function ajouterOperateur() {
       const nom = document.getElementById('new-op-nom').value.trim();
       const matricule = document.getElementById('new-op-matricule').value.trim();
-      if (!nom) return afficherErreur('Indique un nom pour l’opérateur.');
+      if (!nom) return afficherErreur('Indique un nom.');
       const { error } = await db.from('operateurs').insert([{ nom, matricule, actif: true }]);
       if (error) return afficherErreur(error.message);
       document.getElementById('new-op-nom').value = '';
@@ -449,22 +550,10 @@
       chargerDonnees();
     }
 
-    function renderTableMachines() {
-      document.getElementById('table-machines-body').innerHTML = machines.map(m => `
-        <tr>
-          <td><strong>${m.nom}</strong></td>
-          <td>${m.zone || '—'}</td>
-          <td>${m.statut || 'Arrêtée'}</td>
-          <td><span class="badge ${m.actif !== false ? 'badge-on' : 'badge-off'}">${m.actif !== false ? 'Active' : 'Inactive'}</span></td>
-          <td><button class="outline" onclick="toggleMachine(${m.id}, ${m.actif !== false})">${m.actif !== false ? 'Désactiver' : 'Activer'}</button></td>
-        </tr>
-      `).join('');
-    }
-
     async function ajouterMachine() {
       const nom = document.getElementById('new-mach-nom').value.trim();
       const zone = document.getElementById('new-mach-zone').value.trim();
-      if (!nom) return afficherErreur('Indique un nom pour la machine.');
+      if (!nom) return afficherErreur('Indique un nom de machine.');
       const { error } = await db.from('machines').insert([{ nom, zone, actif: true, statut: 'Arrêtée' }]);
       if (error) return afficherErreur(error.message);
       document.getElementById('new-mach-nom').value = '';
@@ -478,6 +567,20 @@
       if (error) return afficherErreur(error.message);
       chargerDonnees();
     }
+
+    buildKeypad(
+      'atelier-keypad',
+      d => { if (pinBuffer.length < PIN_LENGTH) { pinBuffer += d; renderDots('pin-dots', pinBuffer); } },
+      () => { pinBuffer = ''; renderDots('pin-dots', pinBuffer); },
+      validerPinOperateur
+    );
+
+    buildKeypad(
+      'admin-keypad',
+      d => { if (adminPinBuffer.length < PIN_LENGTH) { adminPinBuffer += d; renderDots('admin-dots', adminPinBuffer); } },
+      () => { adminPinBuffer = ''; renderDots('admin-dots', adminPinBuffer); },
+      validerPinAdmin
+    );
 
     db.channel('aromazon-live')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'machines' }, chargerDonnees)
