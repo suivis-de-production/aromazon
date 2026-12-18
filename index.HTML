@@ -3,176 +3,485 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Suivi de production — Aromazon</title>
+  <title>Aromazon — Suivi de production</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 24px; }
-    .container { max-width: 1100px; margin: 0 auto; }
-    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
-    h1 { margin: 0; font-size: 1.5rem; }
-    .subtitle { margin: 4px 0 0; color: #475569; font-size: 0.9rem; }
-    button { background: #0f172a; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 500; }
-    button:hover { opacity: 0.9; }
-    button.pause { background: #d97706; }
-    button.close { background: #059669; }
-    .error { background: #fee2e2; color: #991b1b; padding: 12px; border-radius: 8px; margin-bottom: 20px; display: none; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-bottom: 32px; }
-    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
-    .card h3 { margin: 0 0 10px; }
-    .card p { margin: 4px 0; font-size: 0.95rem; color: #334155; }
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-    table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; border: 1px solid #e2e8f0; margin-bottom: 32px; }
-    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #e2e8f0; font-size: 0.9rem; }
-    th { background: #f1f5f9; font-weight: 600; }
+    :root {
+      --primary: #009ee2;
+      --dark: #262626;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --muted: #64748b;
+      --success: #059669;
+      --warning: #d97706;
+      --danger: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--dark);
+      margin: 0;
+      padding: 0;
+    }
+    .topbar {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .topbar img { height: 42px; cursor: pointer; }
+    .nav-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .container { max-width: 1100px; margin: 0 auto; padding: 24px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      margin-bottom: 20px;
+    }
+    .hero {
+      text-align: center;
+      padding: 48px 24px;
+    }
+    .hero img { max-width: 340px; width: 100%; margin-bottom: 24px; }
+    .hero h1 { font-size: 1.6rem; margin: 0 0 8px; }
+    .hero p { color: var(--muted); margin: 0 0 28px; }
+    button {
+      background: var(--dark);
+      color: #fff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+    button:hover { opacity: 0.92; }
+    button.primary { background: var(--primary); }
+    button.big { padding: 14px 28px; font-size: 1.1rem; }
+    button.outline { background: #fff; color: var(--dark); border: 1px solid var(--border); }
+    button.success { background: var(--success); }
+    button.warning { background: var(--warning); }
+    button.danger { background: var(--danger); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .form-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    input, select {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      flex: 1;
+      min-width: 160px;
+    }
+    .error-box {
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      display: none;
+    }
+    .ok-box {
+      background: #dcfce7;
+      color: #166534;
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      display: none;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+    }
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.92rem;
+    }
+    th { background: #f1f5f9; }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .badge-on { background: #dcfce7; color: #166534; }
+    .badge-off { background: #f1f5f9; color: #64748b; }
+    .badge-pause { background: #fef3c7; color: #92400e; }
+    .hidden { display: none !important; }
+    .pin-modal {
+      max-width: 380px;
+      margin: 24px auto;
+      text-align: center;
+    }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div>
-        <h1>Suivi de production — Aromazon</h1>
-        <p class="subtitle" id="info-horaire">Chargement des horaires...</p>
+
+  <!-- BARRE DE NAVIGATION -->
+  <header class="topbar">
+    <img src="logo.aromazon.png" alt="Aromazon" onclick="afficherVue('home')" />
+    <div class="nav-btns">
+      <button class="outline" onclick="afficherVue('home')">Accueil</button>
+      <button class="primary" onclick="afficherVue('atelier')">Entrer dans l'atelier</button>
+      <button class="outline" onclick="afficherVue('operateurs')">Opérateurs</button>
+      <button class="outline" onclick="afficherVue('machines')">Parc machine</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="error-box" class="error-box"></div>
+    <div id="ok-box" class="ok-box"></div>
+
+    <!-- VUE 1 : MENU PRINCIPAL -->
+    <section id="view-home" class="card hero">
+      <img src="logo.aromazon.png" alt="Aromazon — Créateur de saveurs" />
+      <h1>Suivi de production en temps réel</h1>
+      <p id="info-horaire">Chargement des horaires...</p>
+      <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+        <button class="primary big" onclick="afficherVue('atelier')">Entrer dans l'atelier</button>
+        <button class="outline big" onclick="afficherVue('operateurs')">Config opérateurs</button>
+        <button class="outline big" onclick="afficherVue('machines')">Parc machine</button>
       </div>
-      <button onclick="chargerDonnees()">Actualiser</button>
-    </header>
+    </section>
 
-    <div id="error-box" class="error"></div>
+    <!-- VUE 2 : CONNEXION OPÉRATEUR + PIN -->
+    <section id="view-atelier" class="hidden">
+      <div id="atelier-login" class="card">
+        <h2>Qui entre dans l'atelier ?</h2>
+        <p style="color:var(--muted);">Sélectionne ton nom pour te connecter avec ton code PIN.</p>
+        <div id="atelier-op-grid" class="grid"></div>
+      </div>
 
-    <h2>Machines en direct</h2>
-    <div id="machines-grid" class="grid"><p>Chargement...</p></div>
+      <div id="atelier-pin" class="card pin-modal hidden">
+        <h3 id="pin-titre">Connexion</h3>
+        <p id="pin-sous-titre" style="color:var(--muted);"></p>
+        <input id="pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="Code PIN (4 chiffres)" style="text-align:center; font-size:1.3rem; letter-spacing:4px; margin-bottom:14px; width:100%;" />
+        <div style="display:flex; gap:8px; justify-content:center;">
+          <button class="outline" onclick="annulerPin()">Retour</button>
+          <button class="primary" onclick="validerPin()">Valider</button>
+        </div>
+      </div>
 
-    <h2>Opérateurs</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Opérateur</th>
-          <th>Statut</th>
-          <th>Machine affectée</th>
-        </tr>
-      </thead>
-      <tbody id="operateurs-body"></tbody>
-    </table>
+      <div id="atelier-dashboard" class="hidden">
+        <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <div>
+            <h2 style="margin:0;">Bonjour, <span id="op-connecte-nom"></span></h2>
+            <p style="margin:4px 0 0; color:var(--muted);">Matricule : <span id="op-connecte-mat"></span></p>
+          </div>
+          <button class="outline" onclick="deconnecterOperateur()">Changer d'opérateur</button>
+        </div>
 
-    <h2>Événements récents</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Date</th>
-          <th>Machine</th>
-          <th>Type / Statut</th>
-          <th>Détail</th>
-        </tr>
-      </thead>
-      <tbody id="evenements-body"></tbody>
-    </table>
-  </div>
+        <h2>Machines de l'atelier</h2>
+        <div id="atelier-machines-grid" class="grid"></div>
+      </div>
+    </section>
+
+    <!-- VUE 3 : CONFIGURATION DES OPÉRATEURS -->
+    <section id="view-operateurs" class="hidden">
+      <div class="card">
+        <h2>Ajouter un opérateur</h2>
+        <div class="form-row">
+          <input id="new-op-nom" type="text" placeholder="Nom / Prénom" />
+          <input id="new-op-matricule" type="text" placeholder="Matricule" />
+          <button class="primary" onclick="ajouterOperateur()">Ajouter</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Liste des opérateurs</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Nom</th>
+              <th>Matricule</th>
+              <th>PIN</th>
+              <th>Statut</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="table-operateurs-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- VUE 4 : PARC MACHINE -->
+    <section id="view-machines" class="hidden">
+      <div class="card">
+        <h2>Ajouter une machine</h2>
+        <div class="form-row">
+          <input id="new-mach-nom" type="text" placeholder="Nom de la machine" />
+          <input id="new-mach-zone" type="text" placeholder="Zone (ex: Conditionnement)" />
+          <button class="primary" onclick="ajouterMachine()">Ajouter</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Parc machine</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Machine</th>
+              <th>Zone</th>
+              <th>État en direct</th>
+              <th>Actif</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="table-machines-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
 
   <script>
     const SUPABASE_URL = 'https://hoegitifqaaofsblbikw.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_k1_a_-qOyRqsIYIJLEqSFw_73M5TvWX';
-
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    function getMinutesOuvertureJour(date = new Date()) {
-      const day = date.getDay();
-      if (day >= 1 && day <= 4) return 480; // Lun-Jeu : 8h30-12h30 & 13h30-17h30
-      if (day === 5) return 180;            // Ven : 8h30-11h30 continu
-      return 0;
-    }
-
-    function estDansPlageHoraire(date = new Date()) {
-      const day = date.getDay();
-      const m = date.getHours() * 60 + date.getMinutes();
-      if (day >= 1 && day <= 4) return (m >= 510 && m < 750) || (m >= 810 && m < 1050);
-      if (day === 5) return m >= 510 && m < 690;
-      return false;
-    }
+    let operateurs = [];
+    let machines = [];
+    let opSelectionne = null;
+    let opConnecte = null;
 
     function afficherErreur(msg) {
-      const box = document.getElementById('error-box');
-      if (!msg) {
-        box.style.display = 'none';
-        box.textContent = '';
-      } else {
-        box.style.display = 'block';
-        box.textContent = msg;
-      }
+      const el = document.getElementById('error-box');
+      el.textContent = msg || '';
+      el.style.display = msg ? 'block' : 'none';
+    }
+
+    function afficherOk(msg) {
+      const el = document.getElementById('ok-box');
+      el.textContent = msg || '';
+      el.style.display = msg ? 'block' : 'none';
+      if (msg) setTimeout(() => el.style.display = 'none', 3000);
     }
 
     function majInfoHoraire() {
-      const active = estDansPlageHoraire() ? 'Active' : 'Hors plage';
-      const ouverture = getMinutesOuvertureJour();
+      const now = new Date();
+      const day = now.getDay();
+      const m = now.getHours() * 60 + now.getMinutes();
+      let active = false;
+      let ouv = 0;
+      if (day >= 1 && day <= 4) {
+        ouv = 480;
+        active = (m >= 510 && m < 750) || (m >= 810 && m < 1050);
+      } else if (day === 5) {
+        ouv = 180;
+        active = m >= 510 && m < 690;
+      }
       document.getElementById('info-horaire').textContent =
-        `Plage horaire actuelle : ${active} · Ouverture théorique du jour : ${ouverture} min`;
+        `Plage horaire : ${active ? 'Active' : 'Hors plage'} · Ouverture théorique : ${ouv} min`;
+    }
+
+    function afficherVue(vue) {
+      afficherErreur('');
+      ['home', 'atelier', 'operateurs', 'machines'].forEach(v => {
+        document.getElementById('view-' + v).classList.toggle('hidden', v !== vue);
+      });
+      if (vue === 'atelier' && !opConnecte) {
+        document.getElementById('atelier-login').classList.remove('hidden');
+        document.getElementById('atelier-pin').classList.add('hidden');
+        document.getElementById('atelier-dashboard').classList.add('hidden');
+      }
+      chargerDonnees();
     }
 
     async function chargerDonnees() {
-      afficherErreur('');
       majInfoHoraire();
+      const [oRes, mRes] = await Promise.all([
+        db.from('operateurs').select('*').order('id', { ascending: true }),
+        db.from('machines').select('*').order('id', { ascending: true })
+      ]);
 
-      try {
-        const [mRes, oRes, eRes] = await Promise.all([
-          db.from('machines').select('*').order('id', { ascending: true }),
-          db.from('operateurs').select('*').order('id', { ascending: true }),
-          db.from('evenements_production').select('*').order('created_at', { ascending: false }).limit(20)
-        ]);
+      if (oRes.error) return afficherErreur('Erreur opérateurs : ' + oRes.error.message);
+      if (mRes.error) return afficherErreur('Erreur machines : ' + mRes.error.message);
 
-        if (mRes.error) throw mRes.error;
-        if (oRes.error) throw oRes.error;
-        if (eRes.error) throw eRes.error;
+      operateurs = oRes.data || [];
+      machines = mRes.data || [];
 
-        const mGrid = document.getElementById('machines-grid');
-        mGrid.innerHTML = (mRes.data || []).length
-          ? mRes.data.map(m => `
-              <div class="card">
-                <h3>${m.nom || 'Machine ' + m.id}</h3>
-                <p>Statut : <strong>${m.statut || '—'}</strong></p>
-                <div class="actions">
-                  <button onclick="changerStatut(${m.id}, 'En marche')">Démarrer</button>
-                  <button class="pause" onclick="changerStatut(${m.id}, 'Pause 10 min')">Pause 10 min</button>
-                  <button class="close" onclick="changerStatut(${m.id}, 'Arrêtée')">Arrêter</button>
+      renderAtelierOperateurs();
+      renderAtelierMachines();
+      renderTableOperateurs();
+      renderTableMachines();
+    }
+
+    function renderAtelierOperateurs() {
+      const grid = document.getElementById('atelier-op-grid');
+      const actifs = operateurs.filter(o => o.actif !== false);
+      grid.innerHTML = actifs.length
+        ? actifs.map(o => `
+            <div class="card" style="text-align:center; margin:0; cursor:pointer;" onclick="ouvrirPin(${o.id})">
+              <h3 style="margin:0 0 6px;">${o.nom}</h3>
+              <p style="margin:0; color:var(--muted); font-size:0.85rem;">Matricule : ${o.matricule || '—'}</p>
+              <p style="margin:8px 0 0; font-size:0.8rem; color:var(--primary);">
+                ${o.pin ? 'Entrer mon PIN' : 'Première connexion (créer PIN)'}
+              </p>
+            </div>
+          `).join('')
+        : '<p>Aucun opérateur actif. Va dans "Opérateurs" pour en ajouter.</p>';
+    }
+
+    function ouvrirPin(opId) {
+      opSelectionne = operateurs.find(o => o.id === opId);
+      if (!opSelectionne) return;
+      document.getElementById('atelier-login').classList.add('hidden');
+      document.getElementById('atelier-pin').classList.remove('hidden');
+      document.getElementById('pin-input').value = '';
+      document.getElementById('pin-titre').textContent = opSelectionne.nom;
+      document.getElementById('pin-sous-titre').textContent = opSelectionne.pin
+        ? 'Saisis ton code PIN pour entrer dans l’atelier.'
+        : 'Première connexion : choisis ton nouveau code PIN.';
+      document.getElementById('pin-input').focus();
+    }
+
+    function annulerPin() {
+      opSelectionne = null;
+      document.getElementById('atelier-pin').classList.add('hidden');
+      document.getElementById('atelier-login').classList.remove('hidden');
+    }
+
+    async function validerPin() {
+      const pin = document.getElementById('pin-input').value.trim();
+      if (pin.length < 4) return afficherErreur('Le code PIN doit contenir au moins 4 chiffres.');
+
+      if (!opSelectionne.pin) {
+        const { error } = await db.from('operateurs').update({ pin }).eq('id', opSelectionne.id);
+        if (error) return afficherErreur(error.message);
+        opSelectionne.pin = pin;
+        afficherOk('Code PIN enregistré !');
+      } else if (opSelectionne.pin !== pin) {
+        return afficherErreur('Code PIN incorrect.');
+      }
+
+      afficherErreur('');
+      opConnecte = opSelectionne;
+      document.getElementById('op-connecte-nom').textContent = opConnecte.nom;
+      document.getElementById('op-connecte-mat').textContent = opConnecte.matricule || '—';
+      document.getElementById('atelier-pin').classList.add('hidden');
+      document.getElementById('atelier-dashboard').classList.remove('hidden');
+      renderAtelierMachines();
+    }
+
+    function deconnecterOperateur() {
+      opConnecte = null;
+      opSelectionne = null;
+      document.getElementById('atelier-dashboard').classList.add('hidden');
+      document.getElementById('atelier-login').classList.remove('hidden');
+    }
+
+    function renderAtelierMachines() {
+      const grid = document.getElementById('atelier-machines-grid');
+      const actives = machines.filter(m => m.actif !== false);
+      grid.innerHTML = actives.length
+        ? actives.map(m => {
+            const st = m.statut || 'Arrêtée';
+            const cls = st === 'En marche' ? 'badge-on' : (st.includes('Pause') ? 'badge-pause' : 'badge-off');
+            return `
+              <div class="card" style="margin:0;">
+                <h3 style="margin:0 0 4px;">${m.nom}</h3>
+                <p style="margin:0 0 10px; color:var(--muted); font-size:0.85rem;">Zone : ${m.zone || '—'}</p>
+                <p><span class="badge ${cls}">${st}</span></p>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:12px;">
+                  <button class="success" onclick="changerStatutMachine(${m.id}, 'En marche')">Démarrer</button>
+                  <button class="warning" onclick="changerStatutMachine(${m.id}, 'Pause 10 min')">Pause 10 min</button>
+                  <button class="danger" onclick="changerStatutMachine(${m.id}, 'Arrêtée')">Arrêter</button>
                 </div>
               </div>
-            `).join('')
-          : '<p>Aucune machine enregistrée.</p>';
-
-        const oBody = document.getElementById('operateurs-body');
-        oBody.innerHTML = (oRes.data || []).length
-          ? oRes.data.map(o => `
-              <tr>
-                <td>${o.nom || 'Opérateur ' + o.id}</td>
-                <td>${o.statut || 'Disponible'}</td>
-                <td>${o.machine_id || '—'}</td>
-              </tr>
-            `).join('')
-          : '<tr><td colspan="3">Aucun opérateur.</td></tr>';
-
-        const eBody = document.getElementById('evenements-body');
-        eBody.innerHTML = (eRes.data || []).length
-          ? eRes.data.map(e => `
-              <tr>
-                <td>${e.created_at ? new Date(e.created_at).toLocaleString('fr-FR') : '—'}</td>
-                <td>${e.machine_id || '—'}</td>
-                <td>${e.type_evenement || e.statut || '—'}</td>
-                <td>${e.commentaire || '—'}</td>
-              </tr>
-            `).join('')
-          : '<tr><td colspan="4">Aucun événement.</td></tr>';
-      } catch (err) {
-        afficherErreur('Erreur Supabase : ' + (err.message || err));
-      }
+            `;
+          }).join('')
+        : '<p>Aucune machine active. Va dans "Parc machine" pour en ajouter.</p>';
     }
 
-    async function changerStatut(machineId, statut) {
-      const { error } = await db.from('machines').update({ statut }).eq('id', machineId);
-      if (error) afficherErreur(error.message);
-      else chargerDonnees();
+    async function changerStatutMachine(id, statut) {
+      const { error } = await db.from('machines').update({ statut }).eq('id', id);
+      if (error) return afficherErreur(error.message);
+      afficherOk(`Statut mis à jour : ${statut}`);
+      chargerDonnees();
     }
 
-    db.channel('suivi-live')
+    function renderTableOperateurs() {
+      document.getElementById('table-operateurs-body').innerHTML = operateurs.map(o => `
+        <tr>
+          <td><strong>${o.nom}</strong></td>
+          <td>${o.matricule || '—'}</td>
+          <td>${o.pin ? 'Configuré' : 'À créer'}</td>
+          <td><span class="badge ${o.actif !== false ? 'badge-on' : 'badge-off'}">${o.actif !== false ? 'Actif' : 'Inactif'}</span></td>
+          <td><button class="outline" onclick="toggleOperateur(${o.id}, ${o.actif !== false})">${o.actif !== false ? 'Désactiver' : 'Activer'}</button></td>
+        </tr>
+      `).join('');
+    }
+
+    async function ajouterOperateur() {
+      const nom = document.getElementById('new-op-nom').value.trim();
+      const matricule = document.getElementById('new-op-matricule').value.trim();
+      if (!nom) return afficherErreur('Indique un nom pour l’opérateur.');
+      const { error } = await db.from('operateurs').insert([{ nom, matricule, actif: true }]);
+      if (error) return afficherErreur(error.message);
+      document.getElementById('new-op-nom').value = '';
+      document.getElementById('new-op-matricule').value = '';
+      afficherOk('Opérateur ajouté.');
+      chargerDonnees();
+    }
+
+    async function toggleOperateur(id, actifActuel) {
+      const { error } = await db.from('operateurs').update({ actif: !actifActuel }).eq('id', id);
+      if (error) return afficherErreur(error.message);
+      chargerDonnees();
+    }
+
+    function renderTableMachines() {
+      document.getElementById('table-machines-body').innerHTML = machines.map(m => `
+        <tr>
+          <td><strong>${m.nom}</strong></td>
+          <td>${m.zone || '—'}</td>
+          <td>${m.statut || 'Arrêtée'}</td>
+          <td><span class="badge ${m.actif !== false ? 'badge-on' : 'badge-off'}">${m.actif !== false ? 'Active' : 'Inactive'}</span></td>
+          <td><button class="outline" onclick="toggleMachine(${m.id}, ${m.actif !== false})">${m.actif !== false ? 'Désactiver' : 'Activer'}</button></td>
+        </tr>
+      `).join('');
+    }
+
+    async function ajouterMachine() {
+      const nom = document.getElementById('new-mach-nom').value.trim();
+      const zone = document.getElementById('new-mach-zone').value.trim();
+      if (!nom) return afficherErreur('Indique un nom pour la machine.');
+      const { error } = await db.from('machines').insert([{ nom, zone, actif: true, statut: 'Arrêtée' }]);
+      if (error) return afficherErreur(error.message);
+      document.getElementById('new-mach-nom').value = '';
+      document.getElementById('new-mach-zone').value = '';
+      afficherOk('Machine ajoutée.');
+      chargerDonnees();
+    }
+
+    async function toggleMachine(id, actifActuel) {
+      const { error } = await db.from('machines').update({ actif: !actifActuel }).eq('id', id);
+      if (error) return afficherErreur(error.message);
+      chargerDonnees();
+    }
+
+    db.channel('aromazon-live')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'machines' }, chargerDonnees)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'operateurs' }, chargerDonnees)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'evenements_production' }, chargerDonnees)
       .subscribe();
 
     chargerDonnees();
